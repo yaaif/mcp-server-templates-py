@@ -1,6 +1,8 @@
+import pytest
 from mcp.server.fastmcp import FastMCP
 
 from template_mcp_server.config import Settings
+from template_mcp_server.errors import ERROR_CODES, ToolError
 from template_mcp_server.tools import register_tools
 from template_mcp_server.tools import template_echo, template_ping
 
@@ -37,3 +39,9 @@ def test_template_echo():
     payload = template_echo("hello")
     assert payload["text"] == "hello"
     assert payload["length"] == 5
+
+
+def test_template_echo_rejects_blank_text():
+    with pytest.raises(ToolError) as exc_info:
+        template_echo("   ")
+    assert exc_info.value.code == ERROR_CODES.INVALID_INPUT

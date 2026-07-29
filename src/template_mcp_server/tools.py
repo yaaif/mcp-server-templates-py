@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 from mcp.server.fastmcp import FastMCP
 
 from .config import Settings
+from .errors import ERROR_CODES, ensure
+from .platform_oauth import PlatformOAuthTokenCache
 from .telemetry import start_span
 
 
@@ -19,27 +21,41 @@ def template_ping(message: str = "pong", include_timestamp: bool = False) -> dic
 
 
 def template_echo(text: str) -> dict:
+    ensure(
+        bool(str(text).strip()),
+        ERROR_CODES.INVALID_INPUT,
+        "text must be a non-empty string",
+        {"field": "text"},
+    )
     return {
         "text": text,
         "length": len(text),
     }
 
 
-def register_tools(server: FastMCP, settings: Settings) -> None:
+def register_tools(
+    server: FastMCP,
+    settings: Settings,
+    oauth: PlatformOAuthTokenCache | None = None,
+) -> None:
     _ = settings
+    token_cache = oauth or PlatformOAuthTokenCache()
 
     def traced_template_ping(message: str = "pong", include_timestamp: bool = False) -> dict:
         with start_span(
             "template.tool.execute",
             {"mcp.tool.name": "template_ping"},
         ):
-            return template_ping(message=message, include_timestamp=include_timestamp)
+            payload = template_ping(message=message, include_timestamp=include_timestamp)
+            payload["platform_oauth_configured"] = token_cache.configured()
+            return payload
 
     def traced_template_echo(text: str) -> dict:
         with start_span(
             "template.tool.execute",
             {"mcp.tool.name": "template_echo"},
         ):
+            # ToolError carries stable codes for MCP clients (no raw stack traces).
             return template_echo(text=text)
 
     server.tool(

@@ -12,6 +12,7 @@ from starlette.types import Receive, Scope, Send
 
 from .config import Settings
 from .middleware import BearerAuthMiddleware, RequestLoggingMiddleware, RuntimeCredentialMiddleware
+from .platform_oauth import PlatformOAuthTokenCache
 from .tools import register_tools
 
 
@@ -47,19 +48,28 @@ def _mcp_routes(mcp_path: str, endpoint: _MCPHTTPPathAdapter) -> list[Route]:
     return routes
 
 
-def create_mcp_server(settings: Settings) -> FastMCP:
+def create_mcp_server(
+    settings: Settings,
+    oauth: PlatformOAuthTokenCache | None = None,
+) -> FastMCP:
     mcp = FastMCP(
         name=settings.mcp_server_name,
         stateless_http=True,
         json_response=True,
     )
     mcp.settings.streamable_http_path = "/"
-    register_tools(mcp, settings)
+    register_tools(mcp, settings, oauth=oauth)
     return mcp
 
 
 def create_asgi_app(settings: Settings, logger: logging.Logger) -> Starlette:
-    mcp = create_mcp_server(settings)
+    oauth = PlatformOAuthTokenCache()
+    if oauth.configured():
+        logger.info("platform OAuth2 client credentials configured for outbound HTTP")
+    else:
+        logger.info("platform OAuth2 client credentials not configured (optional)")
+
+    mcp = create_mcp_server(settings, oauth=oauth)
     mcp_http_app = mcp.streamable_http_app()
     mcp_endpoint = _MCPHTTPPathAdapter(mcp_http_app, stateless_http=mcp.settings.stateless_http)
 

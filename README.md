@@ -46,11 +46,15 @@ uv run python -m pytest
 
 ## Create a new service
 
-1. Clone this repo.
-2. Rename `template_mcp_server` and the console script in `pyproject.toml`.
-3. Replace sample tools in `src/template_mcp_server/tools.py`.
-4. Extend `config.py` and `.env.example` for your domain.
-5. Customize `RuntimeCredentialMiddleware.RUNTIME_CREDENTIAL_HEADERS` if you need per-request API keys.
+```bash
+./scripts/rename-service.sh my-domain
+```
+
+Or rename manually (package, `pyproject.toml` script, Dockerfile, `.env.example`), then:
+
+1. Replace sample tools in `src/<package>/tools.py` (use `ToolError` for domain failures).
+2. Extend `config.py` and `.env.example` for your domain.
+3. Customize `RuntimeCredentialMiddleware.RUNTIME_CREDENTIAL_HEADERS` if you need per-request API keys.
 
 ## MCP routing
 
@@ -64,3 +68,16 @@ For stdio/desktop MCP servers, see `sap-gui-mcp-service` in yaaif-platform.
 docker build -t template-mcp-service-python:local .
 docker run --rm -p 8096:8096 --env-file ./.env template-mcp-service-python:local
 ```
+
+## AI / IDE guidance
+
+Coding agents should load these files automatically:
+
+| File | Audience |
+|------|----------|
+| [`AGENTS.md`](AGENTS.md) | Codex, Cursor, Gemini (canonical) |
+| [`CLAUDE.md`](CLAUDE.md) | Claude Code |
+| [`GEMINI.md`](GEMINI.md) | Gemini CLI |
+| [`.cursor/rules/mcp-template.mdc`](.cursor/rules/mcp-template.mdc) | Cursor project rules |
+
+They cover project layout, naming conventions, coding standards, Docker, and how to wire the service into yaaif-platform (`docker-compose.mcp.yml`). Compose stub: [`docs/yaaif-compose.snippet.yml`](docs/yaaif-compose.snippet.yml).
