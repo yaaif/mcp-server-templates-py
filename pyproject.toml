@@ -19,7 +19,8 @@ dependencies = [
 template-mcp-server = "template_mcp_server.main:main"
 
 [dependency-groups]
-dev = ["mypy>=1.13", "pytest>=8.3", "ruff>=0.9"]
+dev = [{ include-group = "test" }, "mypy>=1.13", "ruff>=0.9"]
+test = ["pytest>=8.3"]
 
 [build-system]
 requires = ["hatchling"]
