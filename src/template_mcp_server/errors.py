@@ -1,37 +1,29 @@
+"""Tool failures that the model may see."""
+
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Any
+from enum import StrEnum
+
+from mcp.server.mcpserver.exceptions import ToolError
 
 
-@dataclass(frozen=True)
-class ToolErrorCode:
-    INVALID_INPUT: str = "INVALID_INPUT"
-    UPSTREAM_ERROR: str = "UPSTREAM_ERROR"
-    NOT_FOUND: str = "NOT_FOUND"
-    INTERNAL_ERROR: str = "INTERNAL_ERROR"
+class ErrorCode(StrEnum):
+    """Keep these stable: skills may refer to them."""
+
+    INVALID_INPUT = "INVALID_INPUT"
+    NOT_FOUND = "NOT_FOUND"
+    DENIED = "DENIED"
+    UPSTREAM_ERROR = "UPSTREAM_ERROR"
+    TIMEOUT = "TIMEOUT"
 
 
-ERROR_CODES = ToolErrorCode()
+class CodedToolError(ToolError):
+    """An expected failure. The model reads ``message``, so write it for the model.
 
+    Any other exception is logged with its traceback, and the model only learns that
+    the tool failed.
+    """
 
-class ToolError(Exception):
-    """Structured tool error with a stable code for MCP clients."""
-
-    def __init__(self, code: str, message: str, details: dict[str, Any] | None = None) -> None:
-        super().__init__(message)
+    def __init__(self, code: ErrorCode, message: str) -> None:
+        super().__init__(f"{code}: {message}")
         self.code = code
-        self.message = message
-        self.details = details or {}
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "code": self.code,
-            "message": self.message,
-            "details": self.details,
-        }
-
-
-def ensure(condition: bool, code: str, message: str, details: dict[str, Any] | None = None) -> None:
-    if not condition:
-        raise ToolError(code=code, message=message, details=details)

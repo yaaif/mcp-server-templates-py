@@ -1,33 +1,45 @@
 [project]
-name = "yaaif-mcp-server-template-python"
-version = "0.1.0"
-description = "Reusable Python MCP server template for the YAAIF platform."
+name = "template-mcp-service"
+version = "0.2.0"
+description = "Python MCP server template for YAA\\F."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-  "mcp>=1.19.0",
-  "opentelemetry-api>=1.27.0",
-  "opentelemetry-exporter-otlp-proto-http>=1.27.0",
-  "opentelemetry-sdk>=1.27.0",
+  # A new major version of the SDK changes its API, so the upper bound matters.
+  "mcp>=2.4,<3",
+  "httpx2>=2.10,<3",
+  "opentelemetry-exporter-otlp-proto-http>=1.28",
+  "opentelemetry-sdk>=1.28",
   "python-dotenv>=1.0.1",
-  "starlette>=0.40.0",
-  "uvicorn>=0.31.0",
-]
-
-[project.optional-dependencies]
-dev = [
-  "pytest>=8.3.3",
+  "starlette>=0.48",
+  "uvicorn>=0.31.1",
 ]
 
 [project.scripts]
 template-mcp-server = "template_mcp_server.main:main"
 
+[dependency-groups]
+dev = ["mypy>=1.13", "pytest>=8.3", "ruff>=0.9"]
+
 [build-system]
-requires = ["setuptools>=68", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[tool.setuptools]
-package-dir = {"" = "src"}
+[tool.hatch.build.targets.wheel]
+packages = ["src/template_mcp_server"]
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S", "T20"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+
+[tool.mypy]
+strict = true
+packages = ["template_mcp_server"]

@@ -1,37 +1,6 @@
 ---
-description: YAAIF Python MCP template — edit surfaces, naming, and platform rules
+description: YAA\F Python MCP server template
 alwaysApply: true
 ---
 
-# Python MCP template rules
-
-Canonical details: `AGENTS.md`.
-
-## Edit surfaces
-
-- Prefer: `src/*/tools.py`, `config.py`, middleware credential headers, `.env.example`
-- Keep `_MCPHTTPPathAdapter` in `app.py`; no 307 redirects on `/mcp` or `/mcp/`
-- Preserve FastMCP `stateless_http` / DELETE=200 behavior
-
-## Naming
-
-- Service folder / compose: kebab-case `*-mcp-service`
-- Console script: kebab-case `*-mcp-server`
-- Package under `src/`: snake_case `*_mcp_server`
-- Tools: `snake_case` `<domain>_<verb>`
-- Tool args / response keys: snake_case
-- Env: `SCREAMING_SNAKE_CASE`; compose host port `<SERVICE_SNAKE>_HOST_PORT`
-
-## Coding
-
-- Register via `register_tools`; wrap with `start_span` (`mcp.tool.name`)
-- Domain failures: `ToolError` — do not leak stack traces to clients
-- Type-hint public tool functions; return structured dicts
-- `platform_oauth` is opt-in; wire explicitly when calling YAAIF core
-- Add tests for new tools; never commit `.env`
-
-## Platform integrate
-
-- Land under `yaaif-platform/mcp-servers/<service>/`
-- Compose stub: `docs/yaaif-compose.snippet.yml`
-- Default port `8096`; update `Dockerfile` `ENTRYPOINT` on rename
+Follow `AGENTS.md` in the repository root.

@@ -1,68 +1,60 @@
+"""This server's MCP tools. Replace the samples with your own."""
+
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Annotated
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
+from mcp.types import ToolAnnotations
+from pydantic import BaseModel, Field
 
-from .config import Settings
-from .errors import ERROR_CODES, ensure
-from .platform_oauth import PlatformOAuthTokenCache
-from .telemetry import start_span
+from .caller import current_caller
+from .items import ItemPage, ItemStore
 
+INSTRUCTIONS = "Sample YAA\\F MCP server. Use template_list_items to look up catalog items."
 
-def template_ping(message: str = "pong", include_timestamp: bool = False) -> dict:
-    payload: dict[str, object] = {"message": message}
-    if include_timestamp:
-        payload["timestamp"] = datetime.now(tz=timezone.utc).isoformat()
-    now = datetime.now(tz=timezone.utc)
-    payload["_server_date"] = now.date().isoformat()
-    payload["_server_weekday"] = now.strftime("%A")
-    return payload
+# For tools that change nothing. A tool that writes must say so: set destructive_hint,
+# and idempotent_hint when repeating a call is safe.
+READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 
 
-def template_echo(text: str) -> dict:
-    ensure(
-        bool(str(text).strip()),
-        ERROR_CODES.INVALID_INPUT,
-        "text must be a non-empty string",
-        {"field": "text"},
-    )
-    return {
-        "text": text,
-        "length": len(text),
-    }
+class Pong(BaseModel):
+    message: str
+    tenant_id: str
+    timestamp: datetime
 
 
-def register_tools(
-    server: FastMCP,
-    settings: Settings,
-    oauth: PlatformOAuthTokenCache | None = None,
-) -> None:
-    _ = settings
-    token_cache = oauth or PlatformOAuthTokenCache()
+class Echo(BaseModel):
+    text: str
+    length: int = Field(description="number of characters")
 
-    def traced_template_ping(message: str = "pong", include_timestamp: bool = False) -> dict:
-        with start_span(
-            "template.tool.execute",
-            {"mcp.tool.name": "template_ping"},
-        ):
-            payload = template_ping(message=message, include_timestamp=include_timestamp)
-            payload["platform_oauth_configured"] = token_cache.configured()
-            return payload
 
-    def traced_template_echo(text: str) -> dict:
-        with start_span(
-            "template.tool.execute",
-            {"mcp.tool.name": "template_echo"},
-        ):
-            # ToolError carries stable codes for MCP clients (no raw stack traces).
-            return template_echo(text=text)
+def register_tools(server: MCPServer, items: ItemStore) -> None:
+    """Add every tool to the server. Pass in the clients your tools need."""
 
-    server.tool(
-        name="template_ping",
-        description="Basic connectivity and heartbeat-style check.",
-    )(traced_template_ping)
-    server.tool(
-        name="template_echo",
-        description="Echo back the provided text.",
-    )(traced_template_echo)
+    @server.tool(title="Ping", annotations=READ_ONLY)
+    async def template_ping(
+        message: Annotated[str, Field(description="text to return instead of pong")] = "pong",
+    ) -> Pong:
+        """Check that this MCP server is reachable. Returns the tenant the call was made for."""
+        return Pong(message=message, tenant_id=current_caller().tenant_id, timestamp=datetime.now(UTC))
+
+    @server.tool(title="Echo text", annotations=READ_ONLY)
+    async def template_echo(
+        text: Annotated[str, Field(description="text to return", min_length=1)],
+    ) -> Echo:
+        """Return the given text and its length in characters."""
+        return Echo(text=text, length=len(text))
+
+    @server.tool(title="List catalog items", annotations=READ_ONLY)
+    async def template_list_items(
+        query: Annotated[str, Field(description="only return items whose name contains this text")] = "",
+        cursor: Annotated[str, Field(description="next_cursor from the previous page")] = "",
+        limit: Annotated[int, Field(description="items per page", ge=1, le=100)] = 20,
+    ) -> ItemPage:
+        """List catalog items, optionally filtered by name.
+
+        Returns one page; pass next_cursor back as cursor to read the next page.
+        """
+        return await items.list(query.strip(), cursor, limit)
