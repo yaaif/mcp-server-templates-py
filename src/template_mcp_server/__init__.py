@@ -1,2 +1,1 @@
-"""YAAIF MCP server Python template package."""
-
+"""MCP server for YAA\\F."""

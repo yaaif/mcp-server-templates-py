@@ -5,7 +5,7 @@
 #   ./scripts/rename-service.sh rbf-ranking
 #
 # Produces names:
-#   service folder / compose: rbf-ranking-mcp-service
+#   service folder / image:   rbf-ranking-mcp-service
 #   package under src/:       rbf_ranking_mcp_server
 #   console script:           rbf-ranking-mcp-server
 set -euo pipefail
@@ -63,12 +63,10 @@ done < <(find . -type f \
   ! -path './.idea/*' \
   ! -path './.venv/*' \
   ! -path '*/__pycache__/*' \
-  ! -name 'uv.lock' \
   -print0)
 
 echo "Done. Next steps:"
-echo "  1. Review pyproject.toml, Dockerfile, .env.example, AGENTS.md"
-echo "  2. uv sync --extra dev && uv run python -m pytest"
-echo "  3. Place under yaaif-platform/mcp-servers/${SERVICE}/"
-echo "  4. Add compose block from docs/yaaif-compose.snippet.yml"
-echo "  5. Refresh uv.lock if you use locked installs: uv lock"
+echo "  1. uv sync && uv run pytest"
+echo "  2. Replace the sample tools in src/${PACKAGE}/tools.py"
+echo "  3. Rewrite README.md for your service"
+echo "  4. Deploy: docs/deploy.md"

@@ -1,8 +1,6 @@
-.git
-.gitignore
-.venv
-__pycache__
-*.pyc
-.pytest_cache
-.env
-
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+**/__pycache__
